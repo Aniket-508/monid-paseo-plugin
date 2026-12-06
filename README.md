@@ -2,9 +2,9 @@
 
 A community plugin for browsing the [Monid catalog](https://monid.ai/tools), reviewing estimated costs, and approving individual calls or multi-step workflows in Paseo. Requires Paseo 0.19.2 or later.
 
-![Monid Flow board in Paseo awaiting approval for two free searches](assets/flow-board.png)
+![A Monid Flow in Paseo: two parallel TinyFish searches with their inputs and the first step's result](assets/flow-board.png)
 
-[View rich search results](assets/rich-results.png) · [Watch the demo](assets/monid-demo.mp4)
+[Find a tool](assets/catalog.png) · [Plan a Flow](assets/flow-planner.png)
 
 ## Install and connect
 
@@ -15,13 +15,13 @@ A community plugin for browsing the [Monid catalog](https://monid.ai/tools), rev
    monid keys add
    ```
 
-2. Enable plugins for the host in **Paseo → Settings → Plugins**. Install from the public Git repository:
+2. Enable plugins for the host in **Paseo → Settings → Plugins**, then install the reviewed listing from the Paseo plugin registry:
 
    ```sh
-   paseo plugin add git:Aniket-508/monid-paseo-plugin
+   paseo plugin add aniket-508/monid
    ```
 
-   To develop locally, use `paseo plugin install /absolute/path/to/monid-paseo-plugin` instead.
+   To follow `main` instead, install from Git with `paseo plugin add git:Aniket-508/monid-paseo-plugin`. To develop locally, use `paseo plugin install /absolute/path/to/monid-paseo-plugin`.
 
 3. Allow this plugin in the Paseo app and open **Monid** from the sidebar.
 
@@ -41,9 +41,9 @@ For a supported agent, opt in at launch with `--label monid/enabled=true` (for e
 
 Open **Monid → Flow**, choose a planning agent and model, and describe a task with two or more steps. Flow can plan with Oh My Pi (19.4.1 or later), Claude Code, or OpenCode when the agent is available in Paseo and its CLI is on the daemon PATH. Each model call runs the agent's CLI once with every built-in tool, MCP server, skill, and saved session turned off, so the model can only answer. The plugin performs free Monid catalog searches and inspections between model calls. Your model provider’s normal usage may apply. Review the inputs, bindings, and combined estimate before selecting **Run all**.
 
-Independent steps run in parallel. A dependent step waits for the earlier result it is wired to; if the upstream step or binding fails, it will not make an unapproved substitute run. Use **Show result** for each receipt. **Saved Flows** reopens earlier plans and receipts. If Paseo stops tracking an approved Flow, check the existing receipts and Monid run history; nothing is automatically resubmitted.
+Independent steps in a stage run in parallel. A later stage waits for the earlier results it is wired to; if the upstream step or binding fails, it will not make an unapproved substitute run. Open **Result** on a step to see its output. **Saved Flows** reopens earlier plans and receipts, and an expired plan offers **Plan again** with the same task. If Paseo stops tracking an approved Flow, check the existing receipts and Monid run history; nothing is automatically resubmitted.
 
-Each step shows a preview of its fixed inputs; open **Exact input JSON** to see the complete request before approving. Use **Receipt details** to inspect run IDs and **Hide workspace and run IDs** before recording. Prompts and inputs remain visible, and result details require an extra reveal while identifiers are hidden.
+Each step lists its inputs, including values passed from an earlier step; open **JSON** to see the complete request before approving. Use **Receipt** to inspect run IDs and **Hide IDs** before recording. Prompts and inputs remain visible, and result details require an extra reveal while identifiers are hidden.
 
 ## Pricing and privacy
 
@@ -61,11 +61,15 @@ npm test
 paseo plugin reload monid
 ```
 
-## Registry submission
+## Releasing
 
-Place English screenshots with sample data in `assets/` and add their paths to `media` in `paseo-plugin.json`. Put the Flow board screenshot first; it becomes the listing thumbnail. Crop or redact account details, workspace names, run IDs, and any private inputs. An MP4 or WebM demo can follow the images.
+Versions follow [Semantic Versioning](https://semver.org/); before 1.0, fixes are patch releases (0.2.x) and new features or behavior changes are minor releases (0.3.0). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-Push the tested version and screenshots to GitHub. On a test host, reinstall from Git with `--ref` set to the pushed tag or commit and verify the plugin is `running`. Submit that same source to the [Paseo plugin registry](https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml) under **Orchestration** and **Utils**. The reviewer pins the approved commit.
+1. Move the `Unreleased` entries in `CHANGELOG.md` under the new version and date, and set the same version in `package.json`.
+2. Refresh the screenshots in `assets/` if the interface changed. Capture them in English with sample data, and crop or redact account details, workspace names, run IDs, and private inputs. The first image in `media` is the listing thumbnail.
+3. Run `npm run typecheck` and `npm test`, commit, and tag the commit `vX.Y.Z`. Push `main` and the tag, then publish a GitHub release from the tag with the changelog entry.
+4. On a test host, install the tag with `paseo plugin add git:Aniket-508/monid-paseo-plugin --ref vX.Y.Z` and check that it reaches `running`.
+5. Git listings do not update on their own. Open a [registry submission](https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml) titled `Update Monid to vX.Y.Z` with the tag URL, the commit, the categories **Orchestration** and **Utils**, and what changed since the last listed version, including any change to data access.
 
 This is an independent integration, not affiliated with Paseo or Monid. MIT; see [LICENSE](LICENSE).
 

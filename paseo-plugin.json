@@ -3,6 +3,6 @@
   "name": "Monid",
   "description": "Find Monid tools, review their estimated cost, and approve individual calls or multi-step workflows in Paseo.",
   "icon": "assets/monid.png",
-  "media": ["assets/flow-board.png", "assets/rich-results.png", "assets/monid-demo.mp4"],
+  "media": ["assets/flow-board.png", "assets/catalog.png", "assets/flow-planner.png"],
   "requirements": { "paseo": ">=0.19.2" }
 }
