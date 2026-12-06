@@ -230,13 +230,14 @@ export function InlineControl({ styles, label, icon, leading, onPress, selected,
   accessibilityLabel?: string; tab?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
-  // Ring only for keyboard focus (like :focus-visible): a pointer press focuses the control first,
-  // and the selected thumb already marks a clicked control.
+  // Ring only for keyboard focus (like :focus-visible). The browser focuses a control on mouse
+  // down, before Pressable's press-in, so a pointer over the control is what marks a mouse focus.
+  // The selected thumb already marks a clicked control.
   const pointer = useRef(false);
   return (
     <Pressable accessibilityRole={tab ? "tab" : "button"} accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ selected, expanded }}
-      onPress={onPress} onPressIn={() => { pointer.current = true; }}
-      onFocus={() => setFocused(!pointer.current)} onBlur={() => { pointer.current = false; setFocused(false); }}
+      onPress={onPress} onHoverIn={() => { pointer.current = true; }} onHoverOut={() => { pointer.current = false; }}
+      onPressIn={() => setFocused(false)} onFocus={() => setFocused(!pointer.current)} onBlur={() => setFocused(false)}
       style={({ pressed }) => [styles.control, !tab && styles.controlFramed, selected && styles.selected, focused && styles.focus, pressed && styles.pressed]}>
       {leading ?? (icon && <Icon name={icon} size={14} color={selected && tab ? styles.tones.active : styles.tones.neutral} />)}
       <Text style={[styles.buttonLabel, styles.buttonLabelSm, !selected && styles.ghostLabel]}>{label}</Text>
