@@ -15,9 +15,8 @@ export type ToolInputDraft =
 const sectionLabels = { body: "Body", queryParams: "Query parameters", pathParams: "Path parameters" };
 const formStyles = StyleSheet.create({
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  group: { borderTopWidth: 1, paddingTop: 12, gap: 12 },
-  field: { gap: 5 },
-  label: { fontWeight: "600" },
+  group: { borderTopWidth: 1, paddingTop: 12, gap: 16 },
+  field: { gap: 6 },
   choice: { maxWidth: "100%" },
 });
 
@@ -54,7 +53,7 @@ export function ToolInputForm({ draft, onChange, schemaReported, disabled, theme
     <>
       <View style={formStyles.header}>
         <Text accessibilityRole="header" style={styles.heading}>Run input</Text>
-        {model && <Button styles={styles} label={mode === "fields" ? "Edit raw JSON" : "Use form"} disabled={disabled} onPress={switchMode} />}
+        {model && <Button styles={styles} small ghost icon={mode === "fields" ? "Braces" : "List"} label={mode === "fields" ? "Edit raw JSON" : "Use form"} disabled={disabled} onPress={switchMode} />}
       </View>
       {switchError && <ErrorText styles={styles}>{switchError}</ErrorText>}
       {draft.mode === "raw" ? (
@@ -79,7 +78,7 @@ export function ToolInputForm({ draft, onChange, schemaReported, disabled, theme
       ) : (
         draft.model.map(({ location, fields }) => fields.length > 0 && (
           <View key={location} style={[formStyles.group, { borderTopColor: colors.border }]}>
-            <Text accessibilityRole="header" style={styles.heading}>{sectionLabels[location]}</Text>
+            <Text accessibilityRole="header" style={styles.label}>{sectionLabels[location]}</Text>
             {fields.map((field) => (
               <FieldControl
                 key={field.name}
@@ -123,7 +122,7 @@ function FieldControl({ field, value, groupLabel, theme, styles, disabled, onCha
   return (
     <View style={formStyles.field}>
       <View style={styles.row}>
-        <Text style={[styles.text, formStyles.label]}>{label}</Text>
+        <Text style={styles.heading}>{label}</Text>
         <Text style={styles.muted}>{requirement}</Text>
       </View>
       {field.description ? <Text style={styles.muted}>{field.description}</Text> : null}
@@ -143,10 +142,10 @@ function FieldControl({ field, value, groupLabel, theme, styles, disabled, onCha
                 disabled={disabled}
                 onPress={() => onChange(option)}
                 style={({ pressed }) => [
-                  styles.button, formStyles.choice, selected && styles.primary, pressed && styles.pressed, disabled && styles.disabled,
+                  styles.control, styles.controlFramed, formStyles.choice, selected && styles.selected, pressed && styles.pressed, disabled && styles.disabled,
                 ]}
               >
-                <Text numberOfLines={2} style={[styles.buttonLabel, selected && styles.primaryLabel]}>{optionLabel}</Text>
+                <Text numberOfLines={2} style={[styles.buttonLabel, styles.buttonLabelSm, !selected && styles.ghostLabel]}>{optionLabel}</Text>
               </Pressable>
             );
           })}

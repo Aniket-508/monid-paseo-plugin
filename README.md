@@ -29,7 +29,7 @@ The CLI needs to be on the daemon's PATH. For a custom installation, set `MONID_
 
 ## Quote and run
 
-Open **Find a Tool** and search the catalog. Cards show published pricing, health, and typical run time when Monid reports them. Select a tool and fill in the form; switch to **Raw JSON** for advanced inputs (`body`, `queryParams`, and/or `pathParams`). **Create quote** is free. Only fixed per-call pricing is supported for execution; other endpoints can still be inspected.
+Open **Find a tool** and search the catalog. Cards show published pricing, health, and typical run time when Monid reports them. Select a tool and fill in the form; switch to **Raw JSON** for advanced inputs (`body`, `queryParams`, and/or `pathParams`). **Create quote** is free. Only fixed per-call pricing is supported for execution; other endpoints can still be inspected.
 
 **Approve and run** submits the saved input once. Quotes expire after 30 minutes. A changed estimate or Monid workspace requires a fresh quote. The receipt shows the Monid run ID, status, result, and actual charge when reported. If submission can't be confirmed, check Monid run history before trying again; the plugin will not retry it automatically.
 
@@ -39,9 +39,11 @@ For a supported agent, opt in at launch with `--label monid/enabled=true` (for e
 
 ## Flow
 
-Open **Monid → Flow**, choose an Oh My Pi (OMP) model, and describe a task with two or more steps. Flow requires OMP 19.4.1 or later on the daemon PATH, enabled in Paseo. Planning runs OMP without built-in tools, extensions, or MCP servers. The plugin performs free Monid catalog searches and inspections between model calls. Your model provider’s normal usage may apply. Review the inputs, bindings, and combined estimate before selecting **Run all**.
+Open **Monid → Flow**, choose a planning agent and model, and describe a task with two or more steps. Flow can plan with Oh My Pi (19.4.1 or later), Claude Code, or OpenCode when the agent is available in Paseo and its CLI is on the daemon PATH. Each model call runs the agent's CLI once with every built-in tool, MCP server, skill, and saved session turned off, so the model can only answer. The plugin performs free Monid catalog searches and inspections between model calls. Your model provider’s normal usage may apply. Review the inputs, bindings, and combined estimate before selecting **Run all**.
 
 Independent steps run in parallel. A dependent step waits for the earlier result it is wired to; if the upstream step or binding fails, it will not make an unapproved substitute run. Use **Show result** for each receipt. **Saved Flows** reopens earlier plans and receipts. If Paseo stops tracking an approved Flow, check the existing receipts and Monid run history; nothing is automatically resubmitted.
+
+Each step shows a preview of its fixed inputs; open **Exact input JSON** to see the complete request before approving. Use **Receipt details** to inspect run IDs and **Hide workspace and run IDs** before recording. Prompts and inputs remain visible, and result details require an extra reveal while identifiers are hidden.
 
 ## Pricing and privacy
 

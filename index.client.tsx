@@ -1,5 +1,6 @@
 import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
+import { monidMark } from "./client/brand";
 import { MonidScreen } from "./client/monid-screen";
 import { TimelineQuoteCard } from "./client/quote-card";
 import { timelineQuote } from "./shared/monid";
@@ -9,7 +10,7 @@ const SCREEN_ID = "monid";
 function MonidSidebarItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
   return (
     <SidebarRow
-      icon="Blocks"
+      icon={monidMark}
       active={currentScreen?.screenId === SCREEN_ID}
       onPress={() => openScreen({ screenId: SCREEN_ID })}
     />

@@ -3,7 +3,7 @@ import { useMemo, useState, type ComponentProps } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import type { Receipt } from "../shared/monid";
 import { normalizeResultCards, type ResultCard, type ResultLink } from "../shared/result-cards";
-import { Button } from "./ui";
+import { Button, InlineControl } from "./ui";
 
 type Styles = ComponentProps<typeof Button>["styles"];
 type ResultValue = Exclude<Receipt["result"], undefined>;
@@ -12,10 +12,10 @@ type PreviewLabel = "map preview" | "photo" | "image preview";
 const cardLabels = { web: "Web result", place: "Place", media: "Media", record: "Record" };
 const groupLabels = { web: "Web results", place: "Places", media: "Media results", record: "Records" };
 const layout = StyleSheet.create({
-  split: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  split: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   pane: { flexBasis: 280, flexGrow: 1, flexShrink: 1, minWidth: 0 },
   mapPane: { flexGrow: 2, alignSelf: "flex-start" },
-  image: { width: "100%", height: 180, borderRadius: 6 },
+  image: { width: "100%", height: 180, borderRadius: 8 },
   map: { height: 240 },
 });
 
@@ -46,6 +46,7 @@ function Preview({ styles, link, label }: { styles: Styles; link: ResultLink; la
       <View style={styles.row}>
         <Button
           styles={styles}
+          small
           label={`${state === "hidden" ? "Show" : "Hide"} ${label}`}
           onPress={() => setState(state === "hidden" ? "visible" : "hidden")}
         />
@@ -57,12 +58,14 @@ function Preview({ styles, link, label }: { styles: Styles; link: ResultLink; la
 
 function Card({ card, styles }: { card: ResultCard; styles: Styles }) {
   return (
-    <View style={styles.card}>
-      <Text style={styles.muted}>{cardLabels[card.kind]}{card.rank !== undefined ? ` · #${card.rank}` : ""}</Text>
+    <View style={styles.resultCard}>
+      <View style={styles.row}>
+        {card.rank !== undefined && <Text style={styles.label}>#{card.rank}</Text>}
+        <Text style={styles.muted} selectable>{card.kind === "web" && card.site ? card.site : cardLabels[card.kind]}</Text>
+      </View>
       {card.title && <Text accessibilityRole="header" selectable style={styles.heading}>{card.title}</Text>}
       {card.kind === "web" && (
         <>
-          {card.site && <Text selectable style={styles.muted}>{card.site}</Text>}
           {card.snippet && <Text selectable style={styles.text}>{card.snippet}</Text>}
           {card.link && <ResultAction label="Open source" link={card.link} />}
         </>
@@ -122,11 +125,10 @@ function RawOutput({ styles, value, initiallyExpanded }: { styles: Styles; value
   }
 
   return (
-    <View style={styles.list}>
-      <Text accessibilityRole="header" style={styles.heading}>Raw output</Text>
+    <View style={[styles.rule, styles.list]}>
       <View style={styles.row}>
-        <Button styles={styles} label={expanded ? "Hide raw output" : "Show raw output"} onPress={() => setExpanded(!expanded)} />
-        <Button styles={styles} label="Copy raw output" onPress={() => { void copy(); }} />
+        <InlineControl styles={styles} icon="Code" label={expanded ? "Hide raw JSON" : "Raw JSON"} expanded={expanded} onPress={() => setExpanded(!expanded)} />
+        {expanded && <InlineControl styles={styles} icon="Copy" label="Copy raw output" onPress={() => { void copy(); }} />}
       </View>
       {expanded && <Text selectable style={styles.code}>{visible}{truncated ? "\n…" : ""}</Text>}
       {truncated && <Text style={styles.muted}>Preview truncated. Copy raw output for the full JSON.</Text>}
@@ -148,9 +150,11 @@ function ResultDetails({ styles, value }: { styles: Styles; value: ResultValue }
   const group = model.cards.every((card) => card.kind === first) ? groupLabels[first] : "Result cards";
   return (
     <View style={styles.list}>
-      <Text accessibilityRole="header" style={styles.heading}>{group}</Text>
+      <View style={styles.metric}>
+        <Text accessibilityRole="header" style={styles.heading}>{group}</Text>
+        <Text style={styles.muted}>{model.cards.length} of {model.total} {model.total === 1 ? "result" : "results"}</Text>
+      </View>
       {model.query && <Text selectable style={styles.text}>{model.query}</Text>}
-      <Text style={styles.muted}>Showing {model.cards.length} of {model.total} {model.total === 1 ? "result" : "results"}</Text>
       <View style={model.mapPreview && layout.split}>
         {model.mapPreview && (
           <View style={[styles.card, layout.pane, layout.mapPane]}>
@@ -173,7 +177,7 @@ export function ResultCards({ styles, value, requireReveal }: { styles: Styles; 
       {requireReveal && (
         <>
           <Text style={styles.muted}>Result details may contain identifiers.</Text>
-          <Button styles={styles} label={revealed ? "Hide result details" : "Review result details"} onPress={() => setRevealed(!revealed)} />
+          <Button styles={styles} small label={revealed ? "Hide result details" : "Review result details"} onPress={() => setRevealed(!revealed)} />
         </>
       )}
       {(!requireReveal || revealed) && <ResultDetails styles={styles} value={value} />}

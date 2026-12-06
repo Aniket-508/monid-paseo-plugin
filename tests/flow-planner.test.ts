@@ -20,10 +20,11 @@ const steps = ["one", "two"].map((id) => ({
   input: { queryParams: { query: id } }, bindings: [],
 }));
 
-async function setup(t: TestContext, answers: string[], selectable = true) {
+async function setup(t: TestContext, answers: string[], selectable = true, provider = "omp") {
   const root = await mkdtemp(join(tmpdir(), "monid-plan-test-"));
   const queries: string[] = [];
   const completions: string[] = [];
+  const providersUsed: string[] = [];
   let submissions = 0;
   const monid: Monid = {
     async discover(query) { queries.push(query); return [detail]; },
@@ -33,8 +34,9 @@ async function setup(t: TestContext, answers: string[], selectable = true) {
     async receipt() { throw new Error("Planning must not fetch a receipt."); },
   };
   const flows = new FlowService(root, monid);
-  const planner = new FlowPlanner(monid, flows, async (_cwd, selected, prompt) => {
+  const planner = new FlowPlanner(monid, flows, async (used, _cwd, selected, prompt) => {
     assert.equal(selected, model);
+    providersUsed.push(used);
     completions.push(prompt);
     const reply = answers.shift();
     assert.ok(reply, "Unexpected request to the model.");
@@ -43,12 +45,14 @@ async function setup(t: TestContext, answers: string[], selectable = true) {
   t.after(async () => { planner.close(); await rm(root, { recursive: true, force: true }); });
   // The planner only receives provider discovery; there are no Paseo agent actions in this fixture.
   const paseo = { providers: {
-    async listAvailable() { return { providers: [{ provider: "omp", available: true }, { provider: "claude", available: true }] }; },
-    async listModels() { return { models: [{ id: model, isSelectable: selectable }] }; },
+    async listAvailable() {
+      return { providers: [{ provider: "omp", available: true }, { provider: "claude", available: true }, { provider: "codex", available: true }, { provider: "opencode", available: false }] };
+    },
+    async listModels(listed: string) { assert.equal(listed, provider); return { models: [{ id: model, isSelectable: selectable }] }; },
   } } as unknown as PaseoApi;
 
   async function plan() {
-    const { id } = planner.start("Find two public pages", "omp", model, paseo);
+    const { id } = planner.start("Find two public pages", provider, model, paseo);
     for (let i = 0; i < 100; i++) {
       const view = planner.read(id);
       if (view.state !== "planning") return view;
@@ -57,7 +61,7 @@ async function setup(t: TestContext, answers: string[], selectable = true) {
     assert.fail("Planner did not settle.");
   }
 
-  return { flows, planner, paseo, plan, queries, completions, get submissions() { return submissions; } };
+  return { flows, planner, paseo, plan, queries, completions, providersUsed, get submissions() { return submissions; } };
 }
 
 test("restricted planning turns inspected catalog data into an unapproved zero-cost Flow", async (t) => {
@@ -80,13 +84,19 @@ test("model output cannot plan an uninspected endpoint or submit anything", asyn
   assert.equal(ctx.submissions, 0);
 });
 
-test("providers without enforced restriction and deselected models do not launch", async (t) => {
+test("only available agents with enforced tool restriction are offered, and deselected models do not launch", async (t) => {
   const ctx = await setup(t, [], false);
-  assert.deepEqual(await ctx.planner.providers(ctx.paseo), [{ id: "omp", label: "OMP" }]);
-  assert.throws(() => ctx.planner.start("Make a plan", "claude", model, ctx.paseo), /only supports restricted OMP/);
+  assert.deepEqual(await ctx.planner.providers(ctx.paseo), [{ id: "omp", label: "Oh My Pi" }, { id: "claude", label: "Claude" }]);
+  assert.throws(() => ctx.planner.start("Make a plan", "codex", model, ctx.paseo), /tools turned off/);
   const result = await ctx.plan();
   assert.equal(result.state, "failed");
   assert.match(result.error, /no longer selectable/);
   assert.deepEqual(ctx.completions, []);
   assert.deepEqual(ctx.queries, []);
+});
+
+test("planning runs through the agent the user chose", async (t) => {
+  const ctx = await setup(t, ['["search"]', JSON.stringify({ title: "Search twice", steps })], true, "claude");
+  assert.equal((await ctx.plan()).state, "ready");
+  assert.deepEqual(ctx.providersUsed, ["claude", "claude"]);
 });
