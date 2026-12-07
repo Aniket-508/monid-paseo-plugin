@@ -76,6 +76,16 @@ test("restricted planning turns inspected catalog data into an unapproved zero-c
   assert.equal(ctx.submissions, 0);
 });
 
+test("a model that wraps its JSON in prose still plans", async (t) => {
+  const ctx = await setup(t, [
+    'Here are the searches:\n["web search"]\nThese cover [both] steps.',
+    `Sure, here is the plan.\n${JSON.stringify({ title: "Search twice", steps })}\nLet me know {if} you need changes.`,
+  ], true, "claude");
+  const result = await ctx.plan();
+  assert.equal(result.state, "ready");
+  assert.deepEqual(ctx.queries, ["web search"]);
+});
+
 test("model output cannot plan an uninspected endpoint or submit anything", async (t) => {
   const draft = { title: "Search twice", steps: [steps[0], { ...steps[1], endpoint: "/unexpected" }] };
   const ctx = await setup(t, ['["search"]', JSON.stringify(draft)]);

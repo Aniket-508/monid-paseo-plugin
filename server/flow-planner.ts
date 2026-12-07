@@ -89,10 +89,23 @@ const planners: Record<string, { label: string; run: (run: Run) => Promise<strin
 
 const completeRestricted: Complete = (provider, cwd, model, prompt, signal) => planners[provider]!.run({ cwd, model, prompt, signal });
 
+/**
+ * The model's JSON answer. Some models add a sentence before or after it despite the instruction,
+ * so after a whole-text parse fails, the first `[` or `{` is parsed up to the furthest closing
+ * bracket that yields valid JSON.
+ */
 function answer(text: string): unknown {
+  const body = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/iu, "$1");
   try {
-    return JSON.parse(text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/iu, "$1"));
+    return JSON.parse(body);
   } catch {
+    const start = body.search(/[[{]/u);
+    for (let end = body.length; start >= 0 && end > start; end--) {
+      if (body[end - 1] !== "]" && body[end - 1] !== "}") continue;
+      try {
+        return JSON.parse(body.slice(start, end));
+      } catch { /* try the next closing bracket to the left */ }
+    }
     throw new Error("The planning model did not return valid JSON. Try a clearer task or a different model.");
   }
 }
