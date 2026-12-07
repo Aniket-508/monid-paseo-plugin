@@ -1,5 +1,11 @@
 # monid-paseo-plugin
 
+## 0.2.1
+
+### Patch Changes
+
+- 6982d40: Flow planning accepts a model answer that wraps its JSON in a sentence before or after it, which Claude models sometimes add.
+
 ## 0.2.0
 
 ### Minor Changes
