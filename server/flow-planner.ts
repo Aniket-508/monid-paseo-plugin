@@ -1,7 +1,7 @@
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -67,17 +67,23 @@ function planWithClaude(run: Run) {
   ], run, "Claude");
 }
 
-// A private primary agent with every tool disabled and every permission denied, layered over the
-// user's OpenCode config for this one process.
+// OpenCode merges MCP servers from every config document it loads and starts each enabled one at
+// launch, before any tool permission applies. So the planner points OPENCODE_CONFIG_DIR at an empty
+// directory inside its temporary working directory, which keeps the user's global config (and its
+// servers and plugins) out, and adds a policy that removes any server another source contributes,
+// such as the OpenCode Console. Sign-in credentials live in OpenCode's data directory and still apply.
+// The private primary agent has every tool disabled and every permission denied.
 const openCodeConfig = JSON.stringify({
-  mcp: {},
+  policies: [{ action: "integration.use", resource: "mcp:*", effect: "deny" }],
   permission: { "*": "deny" },
   agent: { "monid-planner": { mode: "primary", prompt: modelInstructions, tools: { "*": false }, permission: { "*": "deny" } } },
 });
 
-function planWithOpenCode(run: Run) {
+async function planWithOpenCode(run: Run) {
+  const configDir = join(run.cwd, "opencode-config");
+  await mkdir(configDir, { recursive: true });
   return runOnce("opencode", ["run", "--standalone", "--agent", "monid-planner", "--model", run.model], run, "OpenCode",
-    { ...process.env, OPENCODE_CONFIG_CONTENT: openCodeConfig });
+    { ...process.env, OPENCODE_CONFIG_DIR: configDir, OPENCODE_CONFIG_CONTENT: openCodeConfig });
 }
 
 /** Paseo providers whose CLI can run with tools enforced off, in the order the picker shows them. */
