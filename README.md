@@ -1,76 +1,49 @@
+![Monid for Paseo: every tool, a price first, your approval](assets/banner.png)
+
 # Monid for Paseo
 
-A community plugin for browsing the [Monid catalog](https://monid.ai/tools), reviewing estimated costs, and approving individual calls or multi-step workflows in Paseo. Requires Paseo 0.19.2 or later.
+Search the [Monid catalog](https://monid.ai/tools), see what a call will cost, and run nothing until you approve it. Plan multi-step workflows with Claude Code, OpenCode or Oh My Pi. Requires Paseo 0.19.2 or later.
 
-![A Monid Flow in Paseo: two parallel TinyFish searches with their inputs and the first step's result](assets/flow-board.png)
+## Install
 
-[Find a tool](assets/catalog.png) · [Plan a Flow](assets/flow-planner.png)
-
-## Install and connect
-
-1. On the **daemon host**, install the pinned CLI and add a workspace API key from the [Monid dashboard](https://app.monid.ai/access/api-keys) in your own terminal:
+1. On the daemon host, install the Monid CLI and add an API key from the [Monid dashboard](https://app.monid.ai/access/api-keys):
 
    ```sh
    npm install -g @monid-ai/cli@0.2.0
    monid keys add
    ```
 
-2. Enable plugins for the host in **Paseo → Settings → Plugins**, then install the reviewed listing from the Paseo plugin registry:
+2. Enable plugins in **Paseo → Settings → Plugins**, then install Monid:
 
    ```sh
    paseo plugin add aniket-508/monid
    ```
 
-   To follow `main` instead, install from Git with `paseo plugin add git:Aniket-508/monid-paseo-plugin`. To develop locally, use `paseo plugin install /absolute/path/to/monid-paseo-plugin`.
+3. Open **Monid** from the sidebar.
 
-3. Allow this plugin in the Paseo app and open **Monid** from the sidebar.
+If the CLI isn't on the daemon's PATH, set `MONID_CLI_PATH` to its full path before starting the daemon.
 
-The CLI needs to be on the daemon's PATH. For a custom installation, set `MONID_CLI_PATH` to its absolute executable path in the daemon's environment before starting it. The app does not collect API keys; the CLI reads its own login.
+## Find a tool
 
-## Quote and run
+![Find a tool: catalog results with price per call, health and typical run time](assets/catalog.png)
 
-Open **Find a tool** and search the catalog. Cards show published pricing, health, and typical run time when Monid reports them. Select a tool and fill in the form; switch to **Raw JSON** for advanced inputs (`body`, `queryParams`, and/or `pathParams`). **Create quote** is free. Only fixed per-call pricing is supported for execution; other endpoints can still be inspected.
+Search by task or provider, open a tool, fill in its input and create a free quote. **Approve and run** sends that exact input once and shows the result and the reported charge. Tools without a fixed per-call price can be inspected but not run.
 
-**Approve and run** submits the saved input once. Quotes expire after 30 minutes. A changed estimate or Monid workspace requires a fresh quote. The receipt shows the Monid run ID, status, result, and actual charge when reported. If submission can't be confirmed, check Monid run history before trying again; the plugin will not retry it automatically.
-
-Recognized results render as cards in the receipt and in chat. You can still inspect the original output as JSON. When recording a quote or receipt, hide workspace names and run IDs using its privacy control; the approval price and result contents remain visible.
-
-For a supported agent, opt in at launch with `--label monid/enabled=true` (for example, `paseo run --label monid/enabled=true "Use Monid to find and quote a tool for my task"`). The agent can call the free `monid_discover`, `monid_inspect`, and `monid_quote` tools. The quote appears in its conversation for you to approve. No paid tool is exposed to the agent by this plugin.
+Agents launched with `--label monid/enabled=true` can search and quote tools too; the quote appears in their conversation for you to approve.
 
 ## Flow
 
-Open **Monid → Flow**, choose a planning agent and model, and describe a task with two or more steps. Flow can plan with Oh My Pi (19.4.1 or later), Claude Code, or OpenCode when the agent is available in Paseo and its CLI is on the daemon PATH. Each model call runs the agent's CLI once with every built-in tool, MCP server, skill, and saved session turned off, so the model can only answer. The plugin performs free Monid catalog searches and inspections between model calls. Your model provider’s normal usage may apply. Review the inputs, bindings, and combined estimate before selecting **Run all**.
+![Planning a Flow with Claude](assets/flow-planner.png)
 
-Independent steps in a stage run in parallel. A later stage waits for the earlier results it is wired to; if the upstream step or binding fails, it will not make an unapproved substitute run. Open **Result** on a step to see its output. **Saved Flows** reopens earlier plans and receipts, and an expired plan offers **Plan again** with the same task. If Paseo stops tracking an approved Flow, check the existing receipts and Monid run history; nothing is automatically resubmitted.
+Describe a task with several steps, pick a planning agent and model, and select **Plan Flow**. The agent runs with every tool turned off, so it can only read the catalog results the plugin gives it.
 
-Each step lists its inputs, including values passed from an earlier step; open **JSON** to see the complete request before approving. Use **Receipt** to inspect run IDs and **Hide IDs** before recording. Prompts and inputs remain visible, and result details require an extra reveal while identifiers are hidden.
+![A planned Flow: two parallel searches with their inputs and a result](assets/flow-board.png)
 
-## Pricing and privacy
+Review each step's tool, inputs and price, then select **Run all**. Steps in the same stage run in parallel; later stages use earlier results. Saved Flows keep every plan and its results.
 
-- Monid quotes are estimates, not provider-enforced spending caps. Approved requests are sent to Monid and its tool provider and can charge your prepaid Monid workspace.
-- The daemon stores the exact quoted inputs and run receipts under `$PASEO_HOME/plugin-data/monid`. Only enter inputs you're comfortable keeping on that host.
-- Result links open only when selected. Showing a remote media preview makes a request to the provider's URL from the app.
-- Paseo plugins are trusted code. This approval gate covers runs submitted through this plugin, not an agent's independent Monid access.
+## Good to know
 
-## Development
+- Quotes are estimates, not spending caps. Approved calls charge your Monid workspace.
+- Quoted inputs and receipts are stored on the daemon host. Use **Hide IDs** before recording your screen.
 
-```sh
-npm ci
-npm run typecheck
-npm test
-paseo plugin reload monid
-```
-
-## Releasing
-
-Versions follow [Semantic Versioning](https://semver.org/); before 1.0, fixes are patch releases (0.2.x) and new features or behavior changes are minor releases (0.3.0). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
-
-1. Move the `Unreleased` entries in `CHANGELOG.md` under the new version and date, and set the same version in `package.json`.
-2. Refresh the screenshots in `assets/` if the interface changed. Capture them in English with sample data, and crop or redact account details, workspace names, run IDs, and private inputs. The first image in `media` is the listing thumbnail.
-3. Run `npm run typecheck` and `npm test`, commit, and tag the commit `vX.Y.Z`. Push `main` and the tag, then publish a GitHub release from the tag with the changelog entry.
-4. On a test host, install the tag with `paseo plugin add git:Aniket-508/monid-paseo-plugin --ref vX.Y.Z` and check that it reaches `running`.
-5. Git listings do not update on their own. Open a [registry submission](https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml) titled `Update Monid to vX.Y.Z` with the tag URL, the commit, the categories **Orchestration** and **Utils**, and what changed since the last listed version, including any change to data access.
-
-This is an independent integration, not affiliated with Paseo or Monid. MIT; see [LICENSE](LICENSE).
-
-The [Monid icon](https://monid.ai/android-icon-192x192.png) identifies the service and is not part of the plugin's MIT license.
+MIT, see [LICENSE](LICENSE). An independent integration, not affiliated with Paseo or Monid; the Monid mark belongs to Monid.

@@ -5,9 +5,13 @@
   "description": "Discover, quote, and approve Monid runs in Paseo.",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset tag"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.31.1",
     "@getpaseo/plugin": "0.19.2",
     "@tanstack/react-query": "^5.90.11",
     "@types/node": "^22.0.0",
